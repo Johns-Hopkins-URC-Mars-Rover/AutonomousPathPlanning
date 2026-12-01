@@ -1,6 +1,6 @@
 # Simulation verification
 
-Verified on November 22, 2026 with ROS 2 Humble and Gazebo Classic 11 in the
+Verified again on November 30, 2026 with ROS 2 Humble and Gazebo Classic 11 in the
 repository's Linux AMD64 Docker image. The host was macOS, so Gazebo ran
 headlessly through `xvfb` and Docker emulation.
 
@@ -16,7 +16,7 @@ fresh Gazebo processes for motion and navigation profiles.
 ## Package results
 
 - 5 active packages built successfully.
-- 97 tests passed.
+- 99 tests passed.
 - 0 failures, errors, or skipped tests.
 - The full and simplified URDF sensor-frame transforms matched.
 - Required simulation topic contracts and wheel-axis conventions passed static
@@ -32,11 +32,12 @@ Measured on the final run:
 
 | Check | Result |
 | --- | ---: |
-| GPS conversion vs. global pose | 0.53 m error |
-| Positive `linear.x` | 0.31 m forward |
+| Published GPS | 39.323178, -76.627892 |
+| GPS conversion vs. global pose | 0.15 m error |
+| Positive `linear.x` | 0.32 m forward |
 | Negative `linear.x` | 0.28 m backward |
-| Positive `angular.z` | 0.70 rad counter-clockwise |
-| Local-EKF vs. truth motion delta | 0.052 m error |
+| Positive `angular.z` | 0.67 rad counter-clockwise |
+| Local-EKF vs. truth motion delta | 0.015 m error |
 
 No command or odometry sign relay was active.
 
@@ -45,7 +46,8 @@ No command or odometry sign relay was active.
 The second clean launch verified:
 
 - all sensor/localization streams and the connected TF tree;
-- GPS conversion within 0.75 m of the global pose;
+- GPS latitude/longitude matched the configured world origin and conversion was
+  within 0.16 m of the global pose;
 - a physical box spawned 2.5 m ahead changed its local-costmap cell from `0`
   to lethal cost `99` using the ZED-compatible point cloud;
 - a reachable forward Nav2 goal completed successfully;
@@ -63,6 +65,12 @@ The simulated hardware boundary matches the physical rover's public topics and
 frames, and the same EKF/navsat/Nav2/navigation-client architecture can run in
 Gazebo. It also proves the configured command signs, costmap observation path,
 basic planning/control, and action behavior in the flat test world.
+
+The interactive park terrain uses a plain 16-bit PNG heightmap. This avoids a
+Gazebo Classic behavior where DEM/GeoTIFF metadata overrides the world's
+spherical-coordinate origin. Simulated GPS position noise is disabled to model
+the new RTK-capable receiver; real RTK accuracy still depends on fix status,
+corrections, antenna conditions, and the covariance published by its driver.
 
 It does not prove real-world traction, ZED visual-odometry accuracy, GPS error,
 camera latency, magnetic interference, or obstacle performance on slopes. The

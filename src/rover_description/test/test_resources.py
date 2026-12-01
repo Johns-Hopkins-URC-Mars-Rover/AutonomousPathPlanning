@@ -7,38 +7,29 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _tiff_tags(path):
+def _png_heightmap_header(path):
     data = path.read_bytes()
-    byte_order = data[:2]
-    assert byte_order in (b'II', b'MM')
-    endian = '<' if byte_order == b'II' else '>'
-    directory = struct.unpack(endian + 'I', data[4:8])[0]
-    count = struct.unpack(endian + 'H', data[directory:directory + 2])[0]
-    return {
-        struct.unpack(
-            endian + 'H', data[directory + 2 + 12 * index:
-                               directory + 4 + 12 * index])[0]
-        for index in range(count)
-    }
+    assert data[:8] == b'\x89PNG\r\n\x1a\n'
+    assert data[12:16] == b'IHDR'
+    width, height = struct.unpack('>II', data[16:24])
+    return width, height, data[24], data[25]
 
 def test_park_has_no_developer_home():
     assert '/home/' not in (ROOT / 'world/park.world').read_text()
 
 
-def test_simulation_defaults_to_clean_park_heightmap():
+def test_simulation_defaults_to_non_georeferenced_park_heightmap():
     simulation = (ROOT / 'launch/simulation.launch.py').read_text()
     gazebo = (ROOT / 'launch/gazebo_launch.py').read_text()
     park = (ROOT / 'world/park.world').read_text()
     assert "'park.world'" in simulation
     assert "'park.world'" in gazebo
-    assert 'park_clean.tif' in park
-    assert 'model://rover_description/world/park_fixed.tif' not in park
-    heightmap = ROOT / 'world/park_clean.tif'
+    assert 'park_heightmap.png' in park
+    assert '.tif</uri>' not in park
+    heightmap = ROOT / 'world/park_heightmap.png'
     assert heightmap.is_file()
-    # GeoTIFF positioning tags must remain absent. Gazebo must use the explicit
-    # latitude/longitude from park.world, not a raster transform.
-    geospatial_tags = {33550, 33922, 34264, 34735, 34736, 34737}
-    assert _tiff_tags(heightmap).isdisjoint(geospatial_tags)
+    # Gazebo image heightmaps use 2^n+1 square, 16-bit grayscale images.
+    assert _png_heightmap_header(heightmap) == (257, 257, 16, 0)
 
 def test_simplified_meshes_exist():
     robot = ET.parse(ROOT / 'urdf/simp_rover.urdf')
@@ -116,6 +107,16 @@ def test_simulated_sensor_topics_match_physical_contracts():
         '/zed/zed_node/point_cloud/cloud_registered',
     ):
         assert topic in text
+
+
+def test_simulated_gps_is_rtk_like_without_position_noise():
+    for urdf in ('rover.urdf', 'simp_rover.urdf'):
+        robot = ET.parse(ROOT / 'urdf' / urdf)
+        sensor = robot.find('.//sensor[@name="navsat"]')
+        assert sensor is not None
+        deviations = sensor.findall('.//position_sensing//stddev')
+        assert len(deviations) == 2
+        assert all(float(deviation.text) == 0.0 for deviation in deviations)
 
 
 def test_simulation_uses_ros_forward_wheel_convention_directly():
