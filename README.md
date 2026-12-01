@@ -75,7 +75,9 @@ ros2 launch rover_description simulation.launch.py gui:=true
 
 The default world is `park.world`, which uses `park_heightmap.png` as its terrain
 heightmap. A plain image is intentional: Gazebo Classic otherwise lets GeoTIFF
-metadata override the GPS origin declared by `park.world`. For a flat debugging world, pass
+metadata override the GPS origin declared by `park.world`. The terrain uses its
+measured 230×236 m horizontal coverage and 17.7 m elevation range; it is not
+vertically exaggerated. For a flat debugging world, pass
 `world:=$(ros2 pkg prefix rover_description)/share/rover_description/world/flat.world`.
 
 Then use the same GPS navigation launch, with simulation time enabled:

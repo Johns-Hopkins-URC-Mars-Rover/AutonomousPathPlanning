@@ -29,6 +29,9 @@ def generate_launch_description():
         launch_arguments={
             'world': LaunchConfiguration('world'),
             'gui': LaunchConfiguration('gui'),
+            'spawn_x': LaunchConfiguration('spawn_x'),
+            'spawn_y': LaunchConfiguration('spawn_y'),
+            'spawn_z': LaunchConfiguration('spawn_z'),
         }.items(),
     )
     localization = IncludeLaunchDescription(
@@ -100,6 +103,11 @@ def generate_launch_description():
             ]),
         ),
         DeclareLaunchArgument('gui', default_value='false'),
+        DeclareLaunchArgument('spawn_x', default_value='0.0'),
+        DeclareLaunchArgument('spawn_y', default_value='0.0'),
+        DeclareLaunchArgument(
+            'spawn_z', default_value='1.0',
+            description='Initial base_link height above the park center terrain.'),
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         DeclareLaunchArgument(
             'enable_nav2',

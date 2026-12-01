@@ -28,8 +28,20 @@ def test_simulation_defaults_to_non_georeferenced_park_heightmap():
     assert '.tif</uri>' not in park
     heightmap = ROOT / 'world/park_heightmap.png'
     assert heightmap.is_file()
-    # Gazebo image heightmaps use 2^n+1 square, 16-bit grayscale images.
-    assert _png_heightmap_header(heightmap) == (257, 257, 16, 0)
+    # Gazebo Classic handles this 2^n+1, 8-bit grayscale heightmap consistently
+    # for both rendering and collision geometry.
+    assert _png_heightmap_header(heightmap) == (257, 257, 8, 0)
+
+    world = ET.parse(ROOT / 'world/park.world')
+    heightmaps = world.findall('.//geometry/heightmap')
+    assert len(heightmaps) == 2
+    assert all(item.find('size').text.strip() == '230 236 17.70778'
+               for item in heightmaps)
+    assert all(item.find('pos').text.strip() == '0 0 -11.77537'
+               for item in heightmaps)
+
+    # The rover must start above the approximately 0.42 m center surface.
+    assert "'spawn_z', default_value='1.0'" in gazebo
 
 def test_simplified_meshes_exist():
     robot = ET.parse(ROOT / 'urdf/simp_rover.urdf')

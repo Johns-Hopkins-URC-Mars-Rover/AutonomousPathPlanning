@@ -24,8 +24,11 @@
                    Classic otherwise overrides spherical_coordinates with the
                    raster origin (gazebo-classic issue #2884). -->
               <uri>model://rover_description/world/park_heightmap.png</uri>
-              <size>150 150 50</size>
-              <pos>0 0 -46</pos>
+              <!-- Source coverage is 230 x 236 m with elevations
+                   from 42.3246 to 60.0324 m. Express height relative to the
+                   world's 54.1 m elevation reference, without exaggeration. -->
+              <size>230 236 17.70778</size>
+              <pos>0 0 -11.77537</pos>
             </heightmap>
           </geometry>
         </collision>
@@ -57,8 +60,8 @@
                 <fade_dist>5</fade_dist>
               </blend>
               <uri>model://rover_description/world/park_heightmap.png</uri>
-              <size>150 150 50</size>
-              <pos>0 0 -46</pos>
+              <size>230 236 17.70778</size>
+              <pos>0 0 -11.77537</pos>
             </heightmap>
           </geometry>
         </visual>

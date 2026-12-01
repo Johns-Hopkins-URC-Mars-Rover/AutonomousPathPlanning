@@ -18,7 +18,10 @@ def generate_launch_description():
         description = stream.read().replace('@ROVER_CONTROLLER_CONFIG@',
             os.path.join(share, 'config', 'rover_controller.yaml'))
     spawn = Node(package='gazebo_ros', executable='spawn_entity.py',
-        arguments=['-topic', 'robot_description', '-entity', 'rover', '-z', '0.5',
+        arguments=['-topic', 'robot_description', '-entity', 'rover',
+                   '-x', LaunchConfiguration('spawn_x'),
+                   '-y', LaunchConfiguration('spawn_y'),
+                   '-z', LaunchConfiguration('spawn_z'),
                    '-timeout', '120'], output='screen')
     # Spawners wait for controller-manager services instead of assuming fixed
     # startup duration. Start after spawn exits so the plugin can initialize.
@@ -37,6 +40,11 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('world', default_value=os.path.join(share, 'world', 'park.world')),
         DeclareLaunchArgument('gui', default_value='false'),
+        DeclareLaunchArgument('spawn_x', default_value='0.0'),
+        DeclareLaunchArgument('spawn_y', default_value='0.0'),
+        DeclareLaunchArgument(
+            'spawn_z', default_value='1.0',
+            description='Initial base_link height; park terrain is about 0.42 m at its center.'),
         SetEnvironmentVariable('GAZEBO_MODEL_PATH', os.path.dirname(share) + ':' +
             os.environ.get('GAZEBO_MODEL_PATH', '') + ':/usr/share/gazebo-11/models'),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(

@@ -89,9 +89,23 @@ class Probe(Node):
         assert all(math.isfinite(v) for v in (p.position.x, p.position.y, yaw))
         return p.position.x, p.position.y, yaw
 
+    def roll_pitch(self, key):
+        q = self.messages[key].pose.pose.orientation
+        roll = math.atan2(
+            2 * (q.w * q.x + q.y * q.z),
+            1 - 2 * (q.x * q.x + q.y * q.y),
+        )
+        pitch_term = 2 * (q.w * q.y - q.z * q.x)
+        pitch = math.asin(max(-1.0, min(1.0, pitch_term)))
+        return roll, pitch
+
     def check_streams(self):
+        # The textured park heightmap makes Gazebo's software depth camera much
+        # slower than it is in the flat regression world. One complete cloud is
+        # sufficient for validity checks; require repeated samples elsewhere.
         self.wait(lambda: len(self.messages) == 10 and
-                  all(v >= 3 for v in self.counts.values()))
+                  self.counts['points'] >= 1 and
+                  all(v >= 3 for k, v in self.counts.items() if k != 'points'))
         for parent, child in [('map', 'odom'), ('odom', 'base_link'), ('base_link', 'zed_camera_optical_frame')]:
             self.wait(lambda: self.buffer.can_transform(parent, child, rclpy.time.Time()))
         # Sky pixels are infinite even in a valid depth image; require at
@@ -108,6 +122,16 @@ class Probe(Node):
             assert valid_odometry(self.messages[key]), f'Corrupt {key} odometry'
         for key in ('local', 'global', 'wheel', 'truth'):
             self.pose(key)
+        # Assess orientation only after the spawn drop has settled. This catches
+        # an unsafe terrain/spawn combination that leaves the rover inverted.
+        self.wait(lambda: self.messages['clock'].clock.sec >= 5)
+        truth_roll, truth_pitch = self.roll_pitch('truth')
+        truth_position = self.messages['truth'].pose.pose.position
+        assert abs(truth_roll) < 0.35 and abs(truth_pitch) < 0.35, \
+            ('Rover is not upright: '
+             f'position=({truth_position.x:.3f}, {truth_position.y:.3f}, '
+             f'{truth_position.z:.3f}), roll={truth_roll:.3f}, '
+             f'pitch={truth_pitch:.3f}')
         self.wait(lambda: self.converter.service_is_ready())
         fix = self.messages['gps']
         assert fix.status.status >= 0
@@ -135,6 +159,8 @@ class Probe(Node):
             'gps_latitude': fix.latitude,
             'gps_longitude': fix.longitude,
             'gps_conversion_error_m': error,
+            'ground_truth_roll_rad': truth_roll,
+            'ground_truth_pitch_rad': truth_pitch,
         }), flush=True)
 
     def check_motion(self):

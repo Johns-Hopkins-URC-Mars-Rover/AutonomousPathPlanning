@@ -17,6 +17,7 @@ def run_profile(name, probe_option, nav2):
             'world:=' + str(Path(
                 '/tmp/rover_ws/install/rover_description/share/'
                 'rover_description/world/flat.world')),
+            'spawn_z:=0.5',
         ], stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
         try:
             # Probe owns bounded startup/motion/action deadlines. A child ROS
