@@ -20,7 +20,10 @@
         <collision name="collision">
           <geometry>
             <heightmap>
-              <uri>model://rover_description/world/park_fixed.tif</uri>
+              <!-- This raster has the same elevation samples as park_fixed.tif
+                   but no swapped GeoTIFF latitude/longitude transform. The
+                   world spherical_coordinates element is the sole GPS origin. -->
+              <uri>model://rover_description/world/park_clean.tif</uri>
               <size>150 150 50</size>
               <pos>0 0 -46</pos>
             </heightmap>
@@ -53,7 +56,7 @@
                 <min_height>4</min_height>
                 <fade_dist>5</fade_dist>
               </blend>
-              <uri>model://rover_description/world/park_fixed.tif</uri>
+              <uri>model://rover_description/world/park_clean.tif</uri>
               <size>150 150 50</size>
               <pos>0 0 -46</pos>
             </heightmap>

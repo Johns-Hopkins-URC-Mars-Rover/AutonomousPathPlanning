@@ -112,6 +112,15 @@ class Probe(Node):
         fix = self.messages['gps']
         assert fix.status.status >= 0
         assert all(math.isfinite(v) for v in (fix.latitude,fix.longitude,fix.altitude))
+        # Both supported worlds declare this Johns Hopkins WGS84 origin. This
+        # catches GeoTIFF metadata that swaps latitude and longitude while
+        # still producing internally consistent navsat conversions.
+        expected_latitude = 39.323178
+        expected_longitude = -76.627894
+        assert abs(fix.latitude - expected_latitude) < 0.002, \
+            f'GPS latitude is inconsistent with world origin: {fix.latitude}'
+        assert abs(fix.longitude - expected_longitude) < 0.002, \
+            f'GPS longitude is inconsistent with world origin: {fix.longitude}'
         assert all(math.isfinite(v) for v in fix.position_covariance)
         assert all(fix.position_covariance[i] >= 0 for i in (0,4,8))
         request = FromLL.Request()
@@ -121,7 +130,12 @@ class Probe(Node):
         x, y, _ = self.pose('global')
         error = math.hypot(point.x-x, point.y-y)
         assert error < 2.0, f'GPS conversion disagrees with global pose by {error:.3f}m'
-        print(json.dumps({'streams': self.counts, 'gps_conversion_error_m': error}), flush=True)
+        print(json.dumps({
+            'streams': self.counts,
+            'gps_latitude': fix.latitude,
+            'gps_longitude': fix.longitude,
+            'gps_conversion_error_m': error,
+        }), flush=True)
 
     def check_motion(self):
         initial_truth, initial_local = self.pose('truth'), self.pose('local')
