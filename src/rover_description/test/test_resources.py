@@ -121,6 +121,21 @@ def test_simulated_sensor_topics_match_physical_contracts():
         assert topic in text
 
 
+def test_zed_link_is_preserved_for_named_gazebo_plugins():
+    for urdf in ('rover.urdf', 'simp_rover.urdf'):
+        robot = ET.parse(ROOT / 'urdf' / urdf).getroot()
+        preservation = [
+            gazebo.findtext('preserveFixedJoint', '').strip().lower()
+            for gazebo in robot.findall('gazebo')
+            if gazebo.get('reference') == 'zed_camera_joint'
+        ]
+        assert preservation == ['true']
+
+        odometry = robot.find('.//plugin[@name="zed_visual_odometry"]')
+        assert odometry is not None
+        assert odometry.findtext('body_name', '').strip() == 'zed_camera_link'
+
+
 def test_simulated_gps_is_rtk_like_without_position_noise():
     for urdf in ('rover.urdf', 'simp_rover.urdf'):
         robot = ET.parse(ROOT / 'urdf' / urdf)

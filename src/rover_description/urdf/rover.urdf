@@ -576,6 +576,12 @@
     <origin xyz="0.2921 0 0.10" rpy="0 0 0"/>
   </joint>
 
+  <!-- Keep this named Gazebo link: the depth sensor is attached to it and the
+       simulated ZED odometry plugin resolves it through body_name. -->
+  <gazebo reference="zed_camera_joint">
+    <preserveFixedJoint>true</preserveFixedJoint>
+  </gazebo>
+
   <gazebo reference="zed_camera_link">
     <material>Gazebo/DarkGrey</material>
   </gazebo>
