@@ -35,6 +35,7 @@ def generate_launch_description():
             package='ublox_gps',
             executable='ublox_gps_node',
             name='ublox_gps_node',
+            namespace='/gps',
             output='screen',
             parameters=[
                 LaunchConfiguration('params_file'),
@@ -44,7 +45,9 @@ def generate_launch_description():
                 },
             ],
             remappings=[
-                ('/ublox_gps_node/fix', LaunchConfiguration('fix_topic')),
+                ('~/fix', LaunchConfiguration('fix_topic')),
+                ('~/fix_velocity', '/gps/fix_velocity'),
+                ('~/navpvt', '/gps/navpvt'),
             ],
         ),
     ])

@@ -1,5 +1,5 @@
 # Rover configuration for the simpleRTK2B u-blox ZED-F9P receiver.
-ublox_gps_node:
+/**:
   ros__parameters:
     debug: 0                    # Range 0-4 (0 means no debug statements will print)
     device: /dev/ttyACM0

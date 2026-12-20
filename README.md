@@ -99,6 +99,9 @@ ros2 launch ublox_gps zed_f9p.launch.py
 ros2 topic echo /gps/fix --once
 ```
 
+The driver places its other receiver outputs under `/gps`, including
+`/gps/fix_velocity`, `/gps/navpvt`, and enabled UBX diagnostic topics.
+
 The GPS device defaults to `/dev/ttyACM0`. Override it with
 `device:=/dev/your_device` for the standalone launch, or
 `gps_device:=/dev/your_device` for `rover.launch.py`.
