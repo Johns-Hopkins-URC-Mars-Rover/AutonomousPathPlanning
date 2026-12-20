@@ -25,7 +25,8 @@ def generate_launch_description():
             '@ROVER_CONTROLLER_CONFIG@', controller_config)
 
     imu_launch = PathJoinSubstitution([FindPackageShare('icm20948_imu_interface'), 'launch', 'imu_launch.py'])
-    gps_launch = PathJoinSubstitution([FindPackageShare('l76x_gps_interface'), 'launch', 'gps_launch.py'])
+    gps_launch = PathJoinSubstitution([
+        FindPackageShare('ublox_gps'), 'launch', 'zed_f9p.launch.py'])
     zed_launch = PathJoinSubstitution([FindPackageShare('zed_wrapper'), 'launch', 'zed_camera.launch.py'])
     localization_launch = PathJoinSubstitution([
         FindPackageShare('rover_localization'), 'launch', 'dual_ekf_launch.py'])
@@ -50,7 +51,12 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'enable_gps',
             default_value='true',
-            description='Launch the L76X GPS driver.',
+            description='Launch the simpleRTK2B ZED-F9P GPS driver.',
+        ),
+        DeclareLaunchArgument(
+            'gps_device',
+            default_value='/dev/ttyACM0',
+            description='Serial device exposed by the simpleRTK2B receiver.',
         ),
         DeclareLaunchArgument(
             'enable_zed',
@@ -122,6 +128,11 @@ def generate_launch_description():
         GroupAction(actions=[IncludeLaunchDescription(
             PythonLaunchDescriptionSource(gps_launch),
             condition=IfCondition(enable_gps),
+            launch_arguments={
+                'device': LaunchConfiguration('gps_device'),
+                'fix_topic': '/gps/fix',
+                'use_sim_time': LaunchConfiguration('use_sim_time'),
+            }.items(),
         )]),
         GroupAction(actions=[IncludeLaunchDescription(
             PythonLaunchDescriptionSource(zed_launch),

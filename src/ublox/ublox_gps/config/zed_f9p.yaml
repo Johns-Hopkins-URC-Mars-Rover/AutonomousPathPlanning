@@ -1,19 +1,16 @@
-# Configuration Settings for C94-M8P device
+# Rover configuration for the simpleRTK2B u-blox ZED-F9P receiver.
 ublox_gps_node:
   ros__parameters:
     debug: 0                    # Range 0-4 (0 means no debug statements will print)
     device: /dev/ttyACM0
-    frame_id: gps
+    frame_id: gps_link
+    rate: 5.0
+    nav_rate: 1
+    dynamic_model: automotive
     uart1:
       baudrate: 9600
-    # TMODE3 Config
-    tmode3: 1                   # Survey-In Mode
-    sv_in:
-      reset: True               # True: disables and re-enables survey-in (resets)
-                                # False: Disables survey-in only if TMODE3 is
-                                # disabled
-      min_dur: 300              # Survey-In Minimum Duration [s]
-      acc_lim: 3.0              # Survey-In Accuracy Limit [m]
+    # A moving rover must not enter base-station survey-in or fixed mode.
+    tmode3: 0
 
     inf:
       all: true                   # Whether to display all INF messages in console
