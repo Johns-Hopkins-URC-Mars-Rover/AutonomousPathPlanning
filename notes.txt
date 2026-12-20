@@ -1,0 +1,5 @@
+jhurover@jhurover:~/ws/AutonomousPathPlanning$ ros2 run ublox_gps ublox_gps_node \
+  --ros-args \
+  --params-file ./src/ublox/ublox_gps/config/zed_f9p.yaml \
+  -r /ublox_gps_node/fix:=/gps/fix
+
