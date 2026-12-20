@@ -19,8 +19,10 @@ import unittest
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGES = ('rover_localization', 'rover_description', 'rover_bringup',
-            'l76x_gps_interface')
+PACKAGE_PATHS = ('rover_localization', 'rover_description', 'rover_bringup',
+                 'ublox/ublox_gps')
+ROS_PACKAGES = ('rover_localization', 'rover_description', 'rover_bringup',
+                'ublox_gps')
 
 
 def execute(label, command, results, timeout=180):
@@ -54,7 +56,7 @@ def find_eigen(explicit=None):
 
 
 def source_syntax():
-    for folder in [ROOT/'scripts', *(ROOT/'src'/p for p in PACKAGES)]:
+    for folder in [ROOT/'scripts', *(ROOT/'src'/p for p in PACKAGE_PATHS)]:
         for path in folder.rglob('*.py'):
             ast.parse(path.read_text(), filename=str(path))
         for path in folder.rglob('package.xml'):
@@ -67,9 +69,7 @@ def source_syntax():
 
 def python_tests(coverage=False):
     suites = [unittest.TestLoader().discover(
-        str(ROOT/'src/rover_localization/test'), pattern='test_*.py'),
-        unittest.TestLoader().discover(
-        str(ROOT/'src/l76x_gps_interface/test'), pattern='test_gps_contract.py')]
+        str(ROOT/'src/rover_localization/test'), pattern='test_*.py')]
     suite = unittest.TestSuite(suites)
     test_runner = unittest.TextTestRunner(verbosity=1)
     tracer = trace.Trace(count=True, trace=False) if coverage else None
@@ -79,8 +79,7 @@ def python_tests(coverage=False):
         counts = tracer.results().counts
         for relative in ('src/rover_localization/scripts/sensor_contracts.py',
                          'src/rover_localization/scripts/sensor_inputs.py',
-                         'src/rover_localization/scripts/zed_imu_tf.py',
-                         'src/l76x_gps_interface/l76x_gps_interface/nmea.py'):
+                         'src/rover_localization/scripts/zed_imu_tf.py'):
             path = str(ROOT/relative)
             lines = {line for line in trace._find_executable_linenos(path)
                      if isinstance(line, int) and line > 0}
@@ -122,15 +121,15 @@ def main():
         okay, count, coverage = python_tests(args.coverage)
         results.append(dict(check='Python tests', tests=count, exit_code=0 if okay else 1, coverage=coverage))
         execute('Ruby configuration contracts', ['ruby', ROOT/'src/rover_localization/test/test_localization_contract.rb'], results)
-        yaml_files = [str(path) for p in PACKAGES for path in (ROOT/'src'/p/'config').glob('*.yaml')]
+        yaml_files = [str(path) for p in PACKAGE_PATHS for path in (ROOT/'src'/p/'config').glob('*.yaml')]
         execute('YAML syntax', ['ruby', '-ryaml', '-e', 'ARGV.each { |p| YAML.safe_load(File.read(p)) }', *yaml_files], results)
         execute('smoke shell syntax', ['bash', '-n', ROOT/'src/rover_localization/scripts/smoke_test.sh'], results)
         native_tests(args.cxx, eigen, results)
         if args.ros:
-            if execute('ROS package build', ['colcon', 'build', '--symlink-install', '--packages-select', *PACKAGES], results, timeout=1800):
+            if execute('ROS package build', ['colcon', 'build', '--symlink-install', '--packages-select', *ROS_PACKAGES], results, timeout=1800):
                 # A child shell sources the just-built overlay; no host environment is modified.
                 execute('ROS package tests', ['bash', '-c',
-                    'source install/setup.bash && colcon test --packages-select rover_localization l76x_gps_interface --event-handlers console_direct+'], results, timeout=900)
+                    'source install/setup.bash && colcon test --packages-select rover_localization ublox_gps --event-handlers console_direct+'], results, timeout=900)
                 execute('ROS test results', ['colcon', 'test-result', '--verbose'], results)
         else:
             print('NOT RUN: ROS graph/build/GoogleTest/hardware checks (use --ros on sourced Ubuntu).')

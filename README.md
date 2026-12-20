@@ -11,7 +11,7 @@ For design details and troubleshooting, see the [project Wiki](https://github.co
 | Package | Purpose |
 | --- | --- |
 | `icm20948_imu_interface` | Publishes raw IMU and magnetic-field data. |
-| `l76x_gps_interface` | Publishes the L76X GPS fix. |
+| `ublox_gps` | Publishes the simpleRTK2B ZED-F9P fix on `/gps/fix`. |
 | `rover_description` | Contains the rover URDF, meshes, and sensor transforms. |
 | `rover_localization` | Runs the local EKF, global EKF, and `navsat_transform`. |
 | `rover_navigation` | Runs Nav2 and sends a GPS target to it. |
@@ -25,7 +25,7 @@ Packages under `src/archives` are not part of the active system and are not buil
 Use Ubuntu 22.04 with ROS 2 Humble. The rover computer must also have:
 
 - a compatible NVIDIA/CUDA installation and ZED SDK;
-- access to the ZED camera, I2C bus, and `/dev/ttyUSB0`;
+- access to the ZED camera, I2C bus, and ZED-F9P serial device (default `/dev/ttyACM0`);
 - the physical wheel controller running;
 - synchronized system time if ROS nodes run on more than one computer.
 
@@ -91,6 +91,17 @@ ros2 launch rover_bringup rover.launch.py \
 ```
 
 This starts the sensor drivers, Madgwick heading filter, robot transforms, both EKFs, and `navsat_transform`. It does not start Nav2.
+
+To test only the ZED-F9P receiver, run:
+
+```bash
+ros2 launch ublox_gps zed_f9p.launch.py
+ros2 topic echo /gps/fix --once
+```
+
+The GPS device defaults to `/dev/ttyACM0`. Override it with
+`device:=/dev/your_device` for the standalone launch, or
+`gps_device:=/dev/your_device` for `rover.launch.py`.
 
 ## 4. Check the rover data
 
